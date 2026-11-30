@@ -5,7 +5,7 @@ root = here.parent
 body = (here / "app.html").read_text(encoding="utf-8")
 qs = json.loads((here / "questions.json").read_text(encoding="utf-8"))
 syl = json.loads((here / "syllabus.json").read_text(encoding="utf-8"))
-# 各問題に [シラバス項目, 選択肢ごとの解説] を足す（notes/chN.txt：番号|項目|A|B|C|D、正解は "-"）
+# 各問題に [シラバス項目, 選択肢ごとの解説, 詳しい解説] を足す（notes/chN.txt：番号|項目|A|B|C|D、正解は "-"）
 for c, ch in enumerate(qs):
     lines = [l for l in (here / f"notes/ch{c+1}.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
     assert len(lines) == len(ch["q"])
@@ -14,6 +14,12 @@ for c, ch in enumerate(qs):
         why = ["" if w == "-" else w for w in f[2:]]
         assert f[1] in syl and why[q[2]] == "" and all(why[k] for k in range(4) if k != q[2])
         q[4:] = [f[1], why]
+    # 詳しい解説（notes/chN_detail.txt：番号|本文）
+    det = [l.split("|", 1) for l in (here / f"notes/ch{c+1}_detail.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert [int(n) for n, _ in det] == list(range(1, len(ch["q"]) + 1)), c
+    for q, (_, t) in zip(ch["q"], det):
+        assert len(t) > 80
+        q.append(t)
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 body = body.replace("/*DATA*/", dump(qs)).replace("/*SYLLABUS*/", dump(syl))
 pwa = """if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js").catch(() => {}); }"""

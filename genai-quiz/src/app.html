@@ -166,20 +166,11 @@ h2 { font-size: 1.05rem; }
 .why li.is-ok .wo .tag { color: var(--ok); }
 .why li.is-pick .wo .tag { color: var(--ng); }
 .why .wn { font-size: .9rem; color: var(--ink); line-height: 1.65; }
-.sublabel { font-size: .75rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.detail { margin: 0; font-size: .95rem; line-height: 1.85; }
+.sublabel { margin-top: 4px; font-size: .75rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
 .syl { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 2px; font-size: .85rem; }
 .syl b { font-family: var(--font-display); }
 .syl span { color: var(--muted); }
-.ai { display: grid; gap: 10px; }
-.ai-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: .85rem; font-weight: 600; cursor: pointer; min-height: 36px; }
-.chip[disabled] { opacity: .5; cursor: default; }
-.ai-form { display: flex; gap: 8px; }
-.ai-form textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: vertical; min-height: 44px; }
-.ai-log { display: grid; gap: 10px; }
-.ai-q { font-size: .85rem; color: var(--muted); }
-.ai-a { white-space: pre-wrap; font-size: .95rem; line-height: 1.75; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; }
-.ai-note { font-size: .78rem; color: var(--muted); margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -202,7 +193,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catc
 const qid = (c, i) => c + "-" + i;
 function getQ(id) {
   const [c, i] = id.split("-").map(Number); const q = DATA[c].q[i];
-  return { c, i, text: q[0], opts: q[1], a: q[2], e: q[3], sec: SYL[q[4]], why: q[5] };
+  return { c, i, text: q[0], opts: q[1], a: q[2], e: q[3], sec: SYL[q[4]], why: q[5], detail: q[6] };
 }
 // 状態：ng＝最後に間違えた、unsure＝正解したが迷った、ok＝自信を持って正解、null＝未回答
 function status(id) { const r = store.rec[id]; if (!r) return null; if (r.last === 0) return "ng"; return r.unsure ? "unsure" : "ok"; }
@@ -210,12 +201,6 @@ const needsReview = id => { const s = status(id); return s === "ng" || s === "un
 function shuffled(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const app = document.getElementById("app"), dock = document.getElementById("dock"), dockIn = document.getElementById("dockIn");
-
-// claude.ai の中で開いたときだけ「AIに質問」を使える（ホーム画面版では出さない）
-let sample = null, aiOff = false;
-if (window.claude && typeof window.claude.use === "function") {
-  window.claude.use("sample").then(s => { sample = s; if (s && store.session && document.getElementById("fb")?.childElementCount) renderAI(); }).catch(() => {});
-}
 
 function chapterStats(c) {
   let done = 0, ok = 0, unsure = 0, ng = 0;
@@ -265,7 +250,7 @@ function home() {
       ${DATA.map((ch, c) => row(ch.t.replace(/^第\d章\s*/, ""), "第" + (c + 1) + "章", all[c], String(c))).join("")}
     </section>
     <div id="resetArea"><button class="reset" id="reset">学習記録をすべて消す</button></div>
-    <p class="note">問題はPDF「生成AIパスポート 問題集」（非公式の練習問題、2026年11月27日作成）から収録しています。各選択肢の解説とシラバス項目の対応は、Claude（AI）がシラバスに沿って作成したもので、公式の解説ではありません。公式テキストと異なる場合は公式テキストを優先してください。出題範囲の出典：一般社団法人生成AI活用普及協会（GUGA）<a href="${SOURCE_URL}" target="_blank" rel="noopener">「生成AIパスポート試験シラバス（2027年2月試験より適用）」</a></p>
+    <p class="note">問題はPDF「生成AIパスポート 問題集」（非公式の練習問題、2026年11月27日作成）から収録しています。「詳しい解説」「選択肢ごとの解説」とシラバス項目の対応は、Claude（AI）がシラバスに沿って作成したもので、公式の解説ではありません。公式テキストと異なる場合は公式テキストを優先してください。出題範囲の出典：一般社団法人生成AI活用普及協会（GUGA）<a href="${SOURCE_URL}" target="_blank" rel="noopener">「生成AIパスポート試験シラバス（2027年2月試験より適用）」</a></p>
   `;
   app.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => { store.mode = r.value; save(); home(); });
   document.getElementById("shuffle").onchange = e => { store.shuffle = e.target.checked; save(); };
@@ -292,14 +277,12 @@ function scoreHTML(s) {
   return `<span class="s-ok">○${ok}</span> <span class="s-warn">△${un}</span> <span class="s-ng">×${ng}</span>`;
 }
 
-let aiTurns = [], aiCtl = null;
 function quiz() {
   const s = store.session;
   if (!s || s.pos >= s.ids.length) return result();
   const id = s.ids[s.pos], q = getQ(id);
   if (!s.orders[id]) s.orders[id] = store.shuffle ? shuffled([0, 1, 2, 3]) : [0, 1, 2, 3];
   const order = s.orders[id];
-  aiTurns = []; if (aiCtl) aiCtl.abort();
   app.innerHTML = `
     <div class="top">
       <div class="top-row">
@@ -318,7 +301,7 @@ function quiz() {
       <div id="fb" style="display:grid;gap:14px"></div>
     </article>
   `;
-  document.getElementById("back").onclick = () => { if (aiCtl) aiCtl.abort(); home(); };
+  document.getElementById("back").onclick = home;
   app.querySelectorAll(".choice").forEach(b => b.onclick = () => choose(Number(b.dataset.o)));
   if (s.results[s.pos]) paint(); else setDock(null);
   window.scrollTo(0, 0);
@@ -360,103 +343,14 @@ function paint() {
         <div class="verdict ${ok ? "ok" : "ng"}">${ok ? "○ 正解" : "× 不正解"}</div>
         ${ok ? `<button class="unsure-btn" id="unsure" aria-pressed="${res.unsure}">${res.unsure ? "△ 迷った（要復習に入れました）" : "△ 迷った"}</button>` : ""}
       </div>
+      <div class="sublabel">詳しい解説</div>
+      <p class="detail">${esc(q.detail)}</p>
       <div class="sublabel">選択肢ごとの解説</div>
       <ul class="why">${why}</ul>
       <div class="syl"><span>シラバス：第${q.sec.ch}章 › <b>${esc(q.sec.name)}</b></span><span>学習目標：${esc(q.sec.goal)}</span></div>
-    </div>
-    <div class="feedback ai" id="ai" hidden></div>`;
+    </div>`;
   const ub = document.getElementById("unsure"); if (ub) ub.onclick = toggleUnsure;
-  renderAI();
   setDock(s.pos + 1 >= s.ids.length ? "結果を見る" : "次の問題へ");
-}
-
-// ---- AIに質問（claude.ai で開いたときのみ） ----
-function buildPrompt(q, res, order) {
-  const sec = q.sec;
-  const opts = order.map((o, k) => `${LETTERS[k]}) ${q.opts[o]}${o === q.a ? "（正解）" : ""}\n   解説：${o === q.a ? q.e : q.why[o]}`).join("\n");
-  const ans = `${LETTERS[order.indexOf(res.pick)]}を選んで${res.ok ? "正解" : "不正解"}${res.unsure ? "（正解したが迷った）" : ""}`;
-  return `あなたは「生成AIパスポート」試験（一般社団法人生成AI活用普及協会〔GUGA〕）の学習を手伝う講師です。次の練習問題について、受験者の質問に答えてください。
-
-守ること：
-- 日本語の丁寧語（です・ます）で、前置きや合いの手を入れずに本題から書く。
-- 下の「シラバス該当項目」の範囲と用語に沿って説明する。シラバスや問題の解説にない内容を補うときは「一般的な説明として」と明示する。
-- 法令・制度・年号・製品名・数値は、確かなものだけを書く。不確かなら断定せず、公式テキストや一次情報での確認を勧める。
-- 海外の制度や概念（EUの規則など）には、ひとこと補足を添える。
-- 350字程度を目安にする。Markdownの見出し（#）や太字（**）は使わない。箇条書きは「・」を使ってよい。
-
-【シラバス該当項目】（生成AIパスポート試験シラバス 2027年2月試験より適用）
-第${sec.ch}章 › ${sec.name}
-学習目標：${sec.goal}
-学習項目：${sec.items.join("、")}
-詳細キーワード：${sec.kw}
-
-【問題】第${q.c + 1}章 Q${q.i + 1}
-${q.text}
-${opts}
-
-【受験者の解答】${ans}`;
-}
-
-const AI_PRESETS = [
-  ["もっと詳しく", "この問題の正解について、シラバスの該当項目に沿ってもう少し詳しく説明してください。"],
-  ["覚え方", "この問題の正解と、間違えやすい選択肢を区別して覚えるコツを教えてください。"],
-  ["似た用語との違い", "選択肢に出てくる用語どうしの違いを、試験で問われやすい観点で整理してください。"],
-];
-function aiErrorText(e) {
-  switch (e && e.code) {
-    case "not_granted": case "sampling_disabled": case "not_declared": case "capability_disabled": case "capability_removed": return null;
-    case "rate_limited": return "利用が集中しています。少し時間をおいてから、もう一度押してください。";
-    case "session_expired": return "claude.ai へのログインが切れています。ログインし直してから使ってください。";
-    case "refused": return "この質問には回答できませんでした。聞き方を変えてみてください。";
-    case "cancelled": return "";
-    default: return "回答を受け取れませんでした。もう一度押してください。";
-  }
-}
-function renderAI() {
-  const box = document.getElementById("ai"); if (!box) return;
-  if (!sample || aiOff) { box.hidden = true; return; }
-  const s = store.session, res = s.results[s.pos]; if (!res) { box.hidden = true; return; }
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="sublabel">AIに質問（Claude・シラバス準拠）</div>
-    <div class="ai-chips">${AI_PRESETS.map(([l], k) => `<button class="chip" data-k="${k}">${l}</button>`).join("")}</div>
-    <form class="ai-form" id="aiForm"><textarea id="aiInput" rows="1" placeholder="わからない点を入力（例：Bはなぜ違うの？）" aria-label="AIへの質問"></textarea><button class="btn small" id="aiSend" type="submit">送信</button></form>
-    <div class="ai-log" id="aiLog"></div>
-    <p class="ai-note">回答はAIが生成します。誤りを含むことがあるため、重要な点は公式テキストで確認してください。初回は claude.ai が利用の許可を確認します。</p>`;
-  box.querySelectorAll(".chip").forEach(b => b.onclick = () => ask(AI_PRESETS[Number(b.dataset.k)][1], AI_PRESETS[Number(b.dataset.k)][0]));
-  document.getElementById("aiForm").onsubmit = e => { e.preventDefault(); const v = document.getElementById("aiInput").value.trim(); if (v) { document.getElementById("aiInput").value = ""; ask(v, v); } };
-  aiTurns.forEach(t => addLog(t.label, t.answer));
-}
-function addLog(label, text) {
-  const log = document.getElementById("aiLog"); if (!log) return null;
-  const q = document.createElement("div"); q.className = "ai-q"; q.textContent = "質問：" + label;
-  const a = document.createElement("div"); a.className = "ai-a"; a.textContent = text;
-  log.append(q, a); return a;
-}
-async function ask(question, label) {
-  if (!sample) return;
-  const s = store.session, res = s.results[s.pos], id = s.ids[s.pos], q = getQ(id), order = s.orders[id];
-  const btns = document.querySelectorAll("#ai .chip, #aiSend"); btns.forEach(b => b.disabled = true);
-  if (aiCtl) aiCtl.abort();
-  const ctl = aiCtl = new AbortController();
-  const out = addLog(label, "考えています…");
-  // 1問の中でのやり取りを続けて送る（最初の質問から順に）
-  const msgs = [];
-  aiTurns.forEach((t, k) => { msgs.push({ role: "user", content: (k === 0 ? buildPrompt(q, res, order) + "\n\n【質問】" : "") + t.question }); msgs.push({ role: "assistant", content: t.answer }); });
-  msgs.push({ role: "user", content: (aiTurns.length ? "" : buildPrompt(q, res, order) + "\n\n【質問】") + question });
-  try {
-    const opts = { signal: ctl.signal, onText: ({ text }) => { out.textContent = text; } };
-    if (aiTurns.length) opts.cache = false; // 続けての質問は毎回新しく聞く
-    const r = await sample(msgs, opts);
-    if (r.truncated) out.textContent += "\n（回答が長いため途中で切れました。質問を分けてください。）";
-    if (store.session && store.session.ids[store.session.pos] === id) aiTurns.push({ question, label, answer: r.text });
-  } catch (e) {
-    const t = aiErrorText(e);
-    if (t === null) { aiOff = true; renderAI(); return; }
-    out.textContent = (e.text ? e.text + "\n" : "") + t;
-  } finally {
-    if (aiCtl === ctl) document.querySelectorAll("#ai .chip, #aiSend").forEach(b => b.disabled = false);
-  }
 }
 
 function setDock(label) {
@@ -464,8 +358,8 @@ function setDock(label) {
   dock.hidden = false;
   const s = store.session;
   dockIn.innerHTML = `${s.pos > 0 ? `<button class="btn ghost" id="prev" style="flex:0 0 auto">‹ 前へ</button>` : ""}<button class="btn" id="next">${label}</button>`;
-  document.getElementById("next").onclick = () => { if (aiCtl) aiCtl.abort(); s.pos++; save(); quiz(); };
-  const p = document.getElementById("prev"); if (p) p.onclick = () => { if (aiCtl) aiCtl.abort(); s.pos--; save(); quiz(); };
+  document.getElementById("next").onclick = () => { s.pos++; save(); quiz(); };
+  const p = document.getElementById("prev"); if (p) p.onclick = () => { s.pos--; save(); quiz(); };
 }
 
 function result() {
