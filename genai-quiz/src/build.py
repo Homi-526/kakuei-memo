@@ -3,8 +3,19 @@ import json, sys, pathlib
 here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 body = (here / "app.html").read_text(encoding="utf-8")
-data = (here / "questions.json").read_text(encoding="utf-8").strip()
-body = body.replace("/*DATA*/", data)
+qs = json.loads((here / "questions.json").read_text(encoding="utf-8"))
+syl = json.loads((here / "syllabus.json").read_text(encoding="utf-8"))
+# 各問題に [シラバス項目, 選択肢ごとの解説] を足す（notes/chN.txt：番号|項目|A|B|C|D、正解は "-"）
+for c, ch in enumerate(qs):
+    lines = [l for l in (here / f"notes/ch{c+1}.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert len(lines) == len(ch["q"])
+    for q, l in zip(ch["q"], lines):
+        f = l.split("|")
+        why = ["" if w == "-" else w for w in f[2:]]
+        assert f[1] in syl and why[q[2]] == "" and all(why[k] for k in range(4) if k != q[2])
+        q[4:] = [f[1], why]
+dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+body = body.replace("/*DATA*/", dump(qs)).replace("/*SYLLABUS*/", dump(syl))
 pwa = """if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js").catch(() => {}); }"""
 head = """<!doctype html>
 <html lang="ja">

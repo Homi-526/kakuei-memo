@@ -1,5 +1,5 @@
 // 生成AIパスポート 一問一答：オフライン用。更新したら VERSION を上げる
-const VERSION = "genai-quiz-v1";
+const VERSION = "genai-quiz-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

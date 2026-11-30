@@ -17,6 +17,8 @@
   --ok-soft: #e1f3e9;
   --ng: #c0392b;
   --ng-soft: #fbe6e3;
+  --warn: #a86400;
+  --warn-soft: #fbefd9;
   --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
   --font-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Zen Kaku Gothic New", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -24,13 +26,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #11151b; --surface: #1a2029; --ink: #e8ecf2; --muted: #9aa5b5; --line: #2c3440;
-    --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19;
+    --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19; --warn: #f0b04a; --warn-soft: #3a2c12;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #11151b; --surface: #1a2029; --ink: #e8ecf2; --muted: #9aa5b5; --line: #2c3440;
-  --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19;
+  --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19; --warn: #f0b04a; --warn-soft: #3a2c12;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -146,6 +148,38 @@ h2 { font-size: 1.05rem; }
 .misslist .m-id { font-family: var(--font-mono); font-size: .75rem; color: var(--ng); }
 .misslist .m-a { color: var(--ok); font-weight: 600; font-size: .85rem; }
 .actions { display: grid; gap: 10px; }
+
+/* 迷った・解説・シラバス・AI */
+.bar .b-warn { background: var(--warn); }
+.chap .stat .unsure, .score .s-warn { color: var(--warn); }
+.verdict-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.unsure-btn { border: 1.5px solid var(--warn); color: var(--warn); background: transparent; border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: .85rem; cursor: pointer; min-height: 36px; }
+.unsure-btn[aria-pressed="true"] { background: var(--warn); color: var(--surface); }
+.why { display: grid; gap: 10px; list-style: none; margin: 4px 0 0; padding: 0; }
+.why li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.why .wm { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: .8rem; font-weight: 600; border: 1.5px solid var(--line); color: var(--muted); }
+.why li.is-ok .wm { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.why li.is-pick .wm { border-color: var(--ng); color: var(--ng); }
+.why .wt { min-width: 0; display: grid; gap: 2px; }
+.why .wo { font-weight: 700; font-size: .9rem; line-height: 1.5; }
+.why .wo .tag { font-size: .75rem; font-weight: 700; margin-left: 6px; }
+.why li.is-ok .wo .tag { color: var(--ok); }
+.why li.is-pick .wo .tag { color: var(--ng); }
+.why .wn { font-size: .9rem; color: var(--ink); line-height: 1.65; }
+.sublabel { font-size: .75rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.syl { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 2px; font-size: .85rem; }
+.syl b { font-family: var(--font-display); }
+.syl span { color: var(--muted); }
+.ai { display: grid; gap: 10px; }
+.ai-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: .85rem; font-weight: 600; cursor: pointer; min-height: 36px; }
+.chip[disabled] { opacity: .5; cursor: default; }
+.ai-form { display: flex; gap: 8px; }
+.ai-form textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; resize: vertical; min-height: 44px; }
+.ai-log { display: grid; gap: 10px; }
+.ai-q { font-size: .85rem; color: var(--muted); }
+.ai-a { white-space: pre-wrap; font-size: .95rem; line-height: 1.75; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; }
+.ai-note { font-size: .78rem; color: var(--muted); margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -154,31 +188,44 @@ h2 { font-size: 1.05rem; }
 
 <script>
 const DATA = /*DATA*/;
+const SYL = /*SYLLABUS*/;
 const SOURCE_URL = "https://guga.or.jp/assets/syllabus.pdf";
 const KEY = "genai-passport-quiz-v1";
 const LETTERS = ["A", "B", "C", "D"];
 
-// 保存データ：rec[id] = { ok: 正解回数, ng: 不正解回数, last: 1 or 0 }
+// 保存データ：rec[id] = { ok: 正解回数, ng: 不正解回数, last: 1 or 0, unsure: 最後に「迷った」を付けたか }
 let store = { rec: {}, mode: "order", shuffle: false, session: null };
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) store = Object.assign(store, s); } catch (e) {}
+if (store.mode === "weak") store.mode = "review";
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 
 const qid = (c, i) => c + "-" + i;
-function getQ(id) { const [c, i] = id.split("-").map(Number); const q = DATA[c].q[i]; return { c, i, text: q[0], opts: q[1], a: q[2], e: q[3] }; }
-function isWeak(id) { const r = store.rec[id]; return !!r && r.last === 0; }
+function getQ(id) {
+  const [c, i] = id.split("-").map(Number); const q = DATA[c].q[i];
+  return { c, i, text: q[0], opts: q[1], a: q[2], e: q[3], sec: SYL[q[4]], why: q[5] };
+}
+// 状態：ng＝最後に間違えた、unsure＝正解したが迷った、ok＝自信を持って正解、null＝未回答
+function status(id) { const r = store.rec[id]; if (!r) return null; if (r.last === 0) return "ng"; return r.unsure ? "unsure" : "ok"; }
+const needsReview = id => { const s = status(id); return s === "ng" || s === "unsure"; };
 function shuffled(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const app = document.getElementById("app"), dock = document.getElementById("dock"), dockIn = document.getElementById("dockIn");
 
+// claude.ai の中で開いたときだけ「AIに質問」を使える（ホーム画面版では出さない）
+let sample = null, aiOff = false;
+if (window.claude && typeof window.claude.use === "function") {
+  window.claude.use("sample").then(s => { sample = s; if (s && store.session && document.getElementById("fb")?.childElementCount) renderAI(); }).catch(() => {});
+}
+
 function chapterStats(c) {
-  let done = 0, ok = 0, weak = 0;
-  DATA[c].q.forEach((_, i) => { const r = store.rec[qid(c, i)]; if (r) { done++; if (r.last) ok++; else weak++; } });
-  return { done, ok, weak, total: DATA[c].q.length };
+  let done = 0, ok = 0, unsure = 0, ng = 0;
+  DATA[c].q.forEach((_, i) => { const s = status(qid(c, i)); if (s) { done++; if (s === "ok") ok++; else if (s === "unsure") unsure++; else ng++; } });
+  return { done, ok, unsure, ng, total: DATA[c].q.length };
 }
 function idsFor(chs) {
   let ids = [];
   chs.forEach(c => DATA[c].q.forEach((_, i) => ids.push(qid(c, i))));
-  if (store.mode === "weak") ids = ids.filter(isWeak);
+  if (store.mode === "review") ids = ids.filter(needsReview);
   if (store.mode !== "order") ids = shuffled(ids);
   return ids;
 }
@@ -186,15 +233,16 @@ function idsFor(chs) {
 function home() {
   dock.hidden = true;
   const all = DATA.map((_, c) => chapterStats(c));
-  const sum = all.reduce((a, s) => ({ done: a.done + s.done, ok: a.ok + s.ok, weak: a.weak + s.weak, total: a.total + s.total }), { done: 0, ok: 0, weak: 0, total: 0 });
-  const weakMode = store.mode === "weak";
+  const sum = all.reduce((a, s) => { for (const k in a) a[k] += s[k]; return a; }, { done: 0, ok: 0, unsure: 0, ng: 0, total: 0 });
+  const rev = store.mode === "review";
   const row = (label, num, s, attr) => {
-    const n = weakMode ? s.weak : s.total;
+    const n = rev ? s.ng + s.unsure : s.total;
+    const w = v => (v / s.total * 100) + "%";
     return `<button class="chap${attr === "all" ? " all" : ""}" data-ch="${attr}" ${n ? "" : "disabled"}>
       <span class="num">${num}</span><span class="go" aria-hidden="true">›</span>
       <span class="name">${esc(label)}</span>
-      <span class="bar" aria-hidden="true"><i class="b-ok" style="width:${s.ok / s.total * 100}%"></i><i class="b-ng" style="width:${s.weak / s.total * 100}%"></i></span>
-      <span class="stat"><span>解いた ${s.done}/${s.total}</span><span>正解中 ${s.ok}</span><span class="weak">苦手 ${s.weak}</span>${weakMode ? `<span>→ ${n}問出題</span>` : ""}</span>
+      <span class="bar" aria-hidden="true"><i class="b-ok" style="width:${w(s.ok)}"></i><i class="b-warn" style="width:${w(s.unsure)}"></i><i class="b-ng" style="width:${w(s.ng)}"></i></span>
+      <span class="stat"><span>解いた ${s.done}/${s.total}</span><span class="unsure">△迷った ${s.unsure}</span><span class="weak">×間違い ${s.ng}</span>${rev ? `<span>→ ${n}問</span>` : ""}</span>
     </button>`;
   };
   const sess = store.session;
@@ -202,22 +250,22 @@ function home() {
     <header class="hero">
       <div class="eyebrow">2027年2月試験シラバス対応・練習問題</div>
       <h1>生成AIパスポート<br>一問一答</h1>
-      <div class="total"><span>全 <b>${sum.total}</b> 問</span><span>解いた <b>${sum.done}</b></span><span>苦手 <b style="color:var(--ng)">${sum.weak}</b></span></div>
+      <div class="total"><span>全 <b>${sum.total}</b> 問</span><span>解いた <b>${sum.done}</b></span><span>要復習 <b style="color:var(--ng)">${sum.ng + sum.unsure}</b></span></div>
     </header>
     ${sess && sess.pos < sess.ids.length ? `<div class="resume"><span>前回の続き：${sess.pos}/${sess.ids.length}問目まで</span><button class="btn small" id="resume">続きから</button></div>` : ""}
     <section style="display:grid;gap:10px" aria-label="出題方法">
       <div class="seg" role="radiogroup" aria-label="出題順">
-        ${[["order", "順番に"], ["random", "ランダム"], ["weak", "苦手だけ"]].map(([v, l]) => `<label><input type="radio" name="mode" id="mode-${v}" value="${v}" ${store.mode === v ? "checked" : ""}><span>${l}</span></label>`).join("")}
+        ${[["order", "順番に"], ["random", "ランダム"], ["review", "要復習だけ"]].map(([v, l]) => `<label><input type="radio" name="mode" id="mode-${v}" value="${v}" ${store.mode === v ? "checked" : ""}><span>${l}</span></label>`).join("")}
       </div>
       <label class="opt-row" for="shuffle"><span>選択肢の並びを入れ替える</span><input type="checkbox" class="switch" id="shuffle" ${store.shuffle ? "checked" : ""}></label>
-      <p class="note">「苦手」は、最後に解いたときに間違えた問題です。正解すると外れます。</p>
+      <p class="note">「要復習」は、最後に解いたときに間違えた問題（×）と、正解したけれど「迷った」を付けた問題（△）です。迷わずに正解すると外れます。</p>
     </section>
     <section class="chapters" aria-label="章を選ぶ">
       ${row("全章まとめて", "ALL", sum, "all")}
       ${DATA.map((ch, c) => row(ch.t.replace(/^第\d章\s*/, ""), "第" + (c + 1) + "章", all[c], String(c))).join("")}
     </section>
     <div id="resetArea"><button class="reset" id="reset">学習記録をすべて消す</button></div>
-    <p class="note">非公式の練習問題です（PDF「生成AIパスポート 問題集」より収録、2026年11月27日作成）。解説が公式テキストと異なる場合は公式テキストを優先してください。出題範囲の出典：一般社団法人生成AI活用普及協会（GUGA）<a href="${SOURCE_URL}" target="_blank" rel="noopener">「生成AIパスポート試験シラバス（2027年2月試験より適用）」</a></p>
+    <p class="note">問題はPDF「生成AIパスポート 問題集」（非公式の練習問題、2026年11月27日作成）から収録しています。各選択肢の解説とシラバス項目の対応は、Claude（AI）がシラバスに沿って作成したもので、公式の解説ではありません。公式テキストと異なる場合は公式テキストを優先してください。出題範囲の出典：一般社団法人生成AI活用普及協会（GUGA）<a href="${SOURCE_URL}" target="_blank" rel="noopener">「生成AIパスポート試験シラバス（2027年2月試験より適用）」</a></p>
   `;
   app.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => { store.mode = r.value; save(); home(); });
   document.getElementById("shuffle").onchange = e => { store.shuffle = e.target.checked; save(); };
@@ -225,36 +273,41 @@ function home() {
     const chs = b.dataset.ch === "all" ? DATA.map((_, c) => c) : [Number(b.dataset.ch)];
     const ids = idsFor(chs);
     if (!ids.length) return;
-    const label = b.dataset.ch === "all" ? "全章" : "第" + (chs[0] + 1) + "章";
+    const label = (b.dataset.ch === "all" ? "全章" : "第" + (chs[0] + 1) + "章") + (store.mode === "review" ? "・要復習" : "");
     store.session = { ids, pos: 0, label, results: [], orders: {} };
     save(); quiz();
   });
   const rs = document.getElementById("resume"); if (rs) rs.onclick = quiz;
   document.getElementById("reset").onclick = () => {
-    document.getElementById("resetArea").innerHTML = `<div class="confirm"><span>正解・苦手の記録を消します。</span><button class="btn small" id="resetYes" style="background:var(--ng)">消す</button><button class="btn small ghost" id="resetNo">やめる</button></div>`;
+    document.getElementById("resetArea").innerHTML = `<div class="confirm"><span>正解・迷った・間違いの記録を消します。</span><button class="btn small" id="resetYes" style="background:var(--ng)">消す</button><button class="btn small ghost" id="resetNo">やめる</button></div>`;
     document.getElementById("resetYes").onclick = () => { store.rec = {}; store.session = null; save(); home(); };
     document.getElementById("resetNo").onclick = home;
   };
   window.scrollTo(0, 0);
 }
 
+function scoreHTML(s) {
+  const r = s.results.filter(Boolean);
+  const ok = r.filter(x => x.ok && !x.unsure).length, un = r.filter(x => x.ok && x.unsure).length, ng = r.filter(x => !x.ok).length;
+  return `<span class="s-ok">○${ok}</span> <span class="s-warn">△${un}</span> <span class="s-ng">×${ng}</span>`;
+}
+
+let aiTurns = [], aiCtl = null;
 function quiz() {
   const s = store.session;
   if (!s || s.pos >= s.ids.length) return result();
   const id = s.ids[s.pos], q = getQ(id);
-  // 選択肢の並び（表示位置 → 元の番号）。セッション中は固定する
   if (!s.orders[id]) s.orders[id] = store.shuffle ? shuffled([0, 1, 2, 3]) : [0, 1, 2, 3];
   const order = s.orders[id];
-  const answered = s.results[s.pos];
-  const okN = s.results.filter(r => r && r.ok).length, ngN = s.results.filter(r => r && !r.ok).length;
+  aiTurns = []; if (aiCtl) aiCtl.abort();
   app.innerHTML = `
     <div class="top">
       <div class="top-row">
         <button class="icon-btn" id="back" aria-label="ホームに戻る">‹ 戻る</button>
         <div class="pos">${esc(s.label)}　<b>${s.pos + 1}</b> / ${s.ids.length}</div>
-        <div class="score"><span class="s-ok">○${okN}</span> <span class="s-ng">×${ngN}</span></div>
+        <div class="score">${scoreHTML(s)}</div>
       </div>
-      <div class="progress"><i style="width:${(s.pos) / s.ids.length * 100}%"></i></div>
+      <div class="progress"><i style="width:${s.pos / s.ids.length * 100}%"></i></div>
     </div>
     <article class="qcard">
       <div class="qhead"><span class="qno">Q${q.i + 1}</span><span class="qchap">${esc(DATA[q.c].t)}</span></div>
@@ -262,41 +315,148 @@ function quiz() {
       <ul class="choices">
         ${order.map((o, k) => `<li><button class="choice" data-o="${o}"><span class="mark">${LETTERS[k]}</span><span>${esc(q.opts[o])}</span></button></li>`).join("")}
       </ul>
-      <div id="fb"></div>
+      <div id="fb" style="display:grid;gap:14px"></div>
     </article>
   `;
-  document.getElementById("back").onclick = home;
+  document.getElementById("back").onclick = () => { if (aiCtl) aiCtl.abort(); home(); };
   app.querySelectorAll(".choice").forEach(b => b.onclick = () => choose(Number(b.dataset.o)));
-  if (answered) paint(answered.pick); else setDock(null);
+  if (s.results[s.pos]) paint(); else setDock(null);
   window.scrollTo(0, 0);
 }
 
 function choose(pick) {
   const s = store.session; if (s.results[s.pos]) return;
   const id = s.ids[s.pos], q = getQ(id), ok = pick === q.a;
-  s.results[s.pos] = { id, pick, ok };
+  s.results[s.pos] = { id, pick, ok, unsure: false };
   const r = store.rec[id] || { ok: 0, ng: 0, last: 0 };
   if (ok) r.ok++; else r.ng++;
-  r.last = ok ? 1 : 0; store.rec[id] = r;
-  save(); paint(pick);
-  const okN = s.results.filter(x => x && x.ok).length, ngN = s.results.filter(x => x && !x.ok).length;
-  app.querySelector(".score").innerHTML = `<span class="s-ok">○${okN}</span> <span class="s-ng">×${ngN}</span>`;
+  r.last = ok ? 1 : 0; r.unsure = false; store.rec[id] = r;
+  save(); paint();
+  app.querySelector(".score").innerHTML = scoreHTML(s);
 }
 
-function paint(pick) {
-  const s = store.session, id = s.ids[s.pos], q = getQ(id), order = s.orders[id], ok = pick === q.a;
+function toggleUnsure() {
+  const s = store.session, res = s.results[s.pos]; if (!res || !res.ok) return;
+  res.unsure = !res.unsure; store.rec[res.id].unsure = res.unsure; save();
+  const b = document.getElementById("unsure"); b.setAttribute("aria-pressed", String(res.unsure));
+  b.textContent = res.unsure ? "△ 迷った（要復習に入れました）" : "△ 迷った";
+  app.querySelector(".score").innerHTML = scoreHTML(s);
+}
+
+function paint() {
+  const s = store.session, res = s.results[s.pos], id = s.ids[s.pos], q = getQ(id), order = s.orders[id], pick = res.pick, ok = res.ok;
   app.querySelectorAll(".choice").forEach(b => {
     const o = Number(b.dataset.o); b.disabled = true;
     if (o === q.a) b.classList.add("correct"); else if (o === pick) b.classList.add("wrong"); else b.classList.add("dim");
   });
-  const k = order.indexOf(q.a);
+  const why = order.map((o, k) => {
+    const isOk = o === q.a, isPick = o === pick && !isOk;
+    const note = isOk ? q.e : q.why[o];
+    return `<li class="${isOk ? "is-ok" : isPick ? "is-pick" : ""}"><span class="wm">${LETTERS[k]}</span><span class="wt"><span class="wo">${esc(q.opts[o])}<span class="tag">${isOk ? "○ 正解" : isPick ? "× あなたの解答" : "×"}</span></span><span class="wn">${esc(note)}</span></span></li>`;
+  }).join("");
   document.getElementById("fb").innerHTML = `
     <div class="feedback">
-      <div class="verdict ${ok ? "ok" : "ng"}">${ok ? "○ 正解" : "× 不正解"}</div>
-      <div class="answer">正解：<span class="mono">${LETTERS[k]}</span>）${esc(q.opts[q.a])}</div>
-      ${q.e ? `<p class="expl">${esc(q.e)}</p>` : ""}
-    </div>`;
+      <div class="verdict-row">
+        <div class="verdict ${ok ? "ok" : "ng"}">${ok ? "○ 正解" : "× 不正解"}</div>
+        ${ok ? `<button class="unsure-btn" id="unsure" aria-pressed="${res.unsure}">${res.unsure ? "△ 迷った（要復習に入れました）" : "△ 迷った"}</button>` : ""}
+      </div>
+      <div class="sublabel">選択肢ごとの解説</div>
+      <ul class="why">${why}</ul>
+      <div class="syl"><span>シラバス：第${q.sec.ch}章 › <b>${esc(q.sec.name)}</b></span><span>学習目標：${esc(q.sec.goal)}</span></div>
+    </div>
+    <div class="feedback ai" id="ai" hidden></div>`;
+  const ub = document.getElementById("unsure"); if (ub) ub.onclick = toggleUnsure;
+  renderAI();
   setDock(s.pos + 1 >= s.ids.length ? "結果を見る" : "次の問題へ");
+}
+
+// ---- AIに質問（claude.ai で開いたときのみ） ----
+function buildPrompt(q, res, order) {
+  const sec = q.sec;
+  const opts = order.map((o, k) => `${LETTERS[k]}) ${q.opts[o]}${o === q.a ? "（正解）" : ""}\n   解説：${o === q.a ? q.e : q.why[o]}`).join("\n");
+  const ans = `${LETTERS[order.indexOf(res.pick)]}を選んで${res.ok ? "正解" : "不正解"}${res.unsure ? "（正解したが迷った）" : ""}`;
+  return `あなたは「生成AIパスポート」試験（一般社団法人生成AI活用普及協会〔GUGA〕）の学習を手伝う講師です。次の練習問題について、受験者の質問に答えてください。
+
+守ること：
+- 日本語の丁寧語（です・ます）で、前置きや合いの手を入れずに本題から書く。
+- 下の「シラバス該当項目」の範囲と用語に沿って説明する。シラバスや問題の解説にない内容を補うときは「一般的な説明として」と明示する。
+- 法令・制度・年号・製品名・数値は、確かなものだけを書く。不確かなら断定せず、公式テキストや一次情報での確認を勧める。
+- 海外の制度や概念（EUの規則など）には、ひとこと補足を添える。
+- 350字程度を目安にする。Markdownの見出し（#）や太字（**）は使わない。箇条書きは「・」を使ってよい。
+
+【シラバス該当項目】（生成AIパスポート試験シラバス 2027年2月試験より適用）
+第${sec.ch}章 › ${sec.name}
+学習目標：${sec.goal}
+学習項目：${sec.items.join("、")}
+詳細キーワード：${sec.kw}
+
+【問題】第${q.c + 1}章 Q${q.i + 1}
+${q.text}
+${opts}
+
+【受験者の解答】${ans}`;
+}
+
+const AI_PRESETS = [
+  ["もっと詳しく", "この問題の正解について、シラバスの該当項目に沿ってもう少し詳しく説明してください。"],
+  ["覚え方", "この問題の正解と、間違えやすい選択肢を区別して覚えるコツを教えてください。"],
+  ["似た用語との違い", "選択肢に出てくる用語どうしの違いを、試験で問われやすい観点で整理してください。"],
+];
+function aiErrorText(e) {
+  switch (e && e.code) {
+    case "not_granted": case "sampling_disabled": case "not_declared": case "capability_disabled": case "capability_removed": return null;
+    case "rate_limited": return "利用が集中しています。少し時間をおいてから、もう一度押してください。";
+    case "session_expired": return "claude.ai へのログインが切れています。ログインし直してから使ってください。";
+    case "refused": return "この質問には回答できませんでした。聞き方を変えてみてください。";
+    case "cancelled": return "";
+    default: return "回答を受け取れませんでした。もう一度押してください。";
+  }
+}
+function renderAI() {
+  const box = document.getElementById("ai"); if (!box) return;
+  if (!sample || aiOff) { box.hidden = true; return; }
+  const s = store.session, res = s.results[s.pos]; if (!res) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="sublabel">AIに質問（Claude・シラバス準拠）</div>
+    <div class="ai-chips">${AI_PRESETS.map(([l], k) => `<button class="chip" data-k="${k}">${l}</button>`).join("")}</div>
+    <form class="ai-form" id="aiForm"><textarea id="aiInput" rows="1" placeholder="わからない点を入力（例：Bはなぜ違うの？）" aria-label="AIへの質問"></textarea><button class="btn small" id="aiSend" type="submit">送信</button></form>
+    <div class="ai-log" id="aiLog"></div>
+    <p class="ai-note">回答はAIが生成します。誤りを含むことがあるため、重要な点は公式テキストで確認してください。初回は claude.ai が利用の許可を確認します。</p>`;
+  box.querySelectorAll(".chip").forEach(b => b.onclick = () => ask(AI_PRESETS[Number(b.dataset.k)][1], AI_PRESETS[Number(b.dataset.k)][0]));
+  document.getElementById("aiForm").onsubmit = e => { e.preventDefault(); const v = document.getElementById("aiInput").value.trim(); if (v) { document.getElementById("aiInput").value = ""; ask(v, v); } };
+  aiTurns.forEach(t => addLog(t.label, t.answer));
+}
+function addLog(label, text) {
+  const log = document.getElementById("aiLog"); if (!log) return null;
+  const q = document.createElement("div"); q.className = "ai-q"; q.textContent = "質問：" + label;
+  const a = document.createElement("div"); a.className = "ai-a"; a.textContent = text;
+  log.append(q, a); return a;
+}
+async function ask(question, label) {
+  if (!sample) return;
+  const s = store.session, res = s.results[s.pos], id = s.ids[s.pos], q = getQ(id), order = s.orders[id];
+  const btns = document.querySelectorAll("#ai .chip, #aiSend"); btns.forEach(b => b.disabled = true);
+  if (aiCtl) aiCtl.abort();
+  const ctl = aiCtl = new AbortController();
+  const out = addLog(label, "考えています…");
+  // 1問の中でのやり取りを続けて送る（最初の質問から順に）
+  const msgs = [];
+  aiTurns.forEach((t, k) => { msgs.push({ role: "user", content: (k === 0 ? buildPrompt(q, res, order) + "\n\n【質問】" : "") + t.question }); msgs.push({ role: "assistant", content: t.answer }); });
+  msgs.push({ role: "user", content: (aiTurns.length ? "" : buildPrompt(q, res, order) + "\n\n【質問】") + question });
+  try {
+    const opts = { signal: ctl.signal, onText: ({ text }) => { out.textContent = text; } };
+    if (aiTurns.length) opts.cache = false; // 続けての質問は毎回新しく聞く
+    const r = await sample(msgs, opts);
+    if (r.truncated) out.textContent += "\n（回答が長いため途中で切れました。質問を分けてください。）";
+    if (store.session && store.session.ids[store.session.pos] === id) aiTurns.push({ question, label, answer: r.text });
+  } catch (e) {
+    const t = aiErrorText(e);
+    if (t === null) { aiOff = true; renderAI(); return; }
+    out.textContent = (e.text ? e.text + "\n" : "") + t;
+  } finally {
+    if (aiCtl === ctl) document.querySelectorAll("#ai .chip, #aiSend").forEach(b => b.disabled = false);
+  }
 }
 
 function setDock(label) {
@@ -304,8 +464,8 @@ function setDock(label) {
   dock.hidden = false;
   const s = store.session;
   dockIn.innerHTML = `${s.pos > 0 ? `<button class="btn ghost" id="prev" style="flex:0 0 auto">‹ 前へ</button>` : ""}<button class="btn" id="next">${label}</button>`;
-  document.getElementById("next").onclick = () => { s.pos++; save(); quiz(); };
-  const p = document.getElementById("prev"); if (p) p.onclick = () => { s.pos--; save(); quiz(); };
+  document.getElementById("next").onclick = () => { if (aiCtl) aiCtl.abort(); s.pos++; save(); quiz(); };
+  const p = document.getElementById("prev"); if (p) p.onclick = () => { if (aiCtl) aiCtl.abort(); s.pos--; save(); quiz(); };
 }
 
 function result() {
@@ -313,21 +473,24 @@ function result() {
   const s = store.session;
   if (!s) return home();
   const res = s.results.filter(Boolean), okN = res.filter(r => r.ok).length;
-  const miss = res.filter(r => !r.ok).map(r => r.id);
+  const review = res.filter(r => !r.ok || r.unsure);
   const pct = res.length ? Math.round(okN / res.length * 100) : 0;
+  const un = res.filter(r => r.ok && r.unsure).length;
   app.innerHTML = `
     <header class="hero">
       <div class="eyebrow">${esc(s.label)}・結果</div>
       <div class="result-score"><b>${okN}</b><span>/ ${res.length} 問正解（${pct}%）</span></div>
+      ${un ? `<p class="note">うち「迷った」${un}問</p>` : ""}
     </header>
     <div class="actions">
-      ${miss.length ? `<button class="btn" id="retry">間違えた ${miss.length} 問をもう一度</button>` : ""}
+      ${review.length ? `<button class="btn" id="retry">間違えた・迷った ${review.length} 問をもう一度</button>` : ""}
       <button class="btn ghost" id="home">ホームに戻る</button>
     </div>
-    ${miss.length ? `<section style="display:grid;gap:10px"><h2>間違えた問題</h2><ul class="misslist">${miss.map(id => { const q = getQ(id); return `<li><span class="m-id">第${q.c + 1}章 Q${q.i + 1}</span><span>${esc(q.text)}</span><span class="m-a">正解：${esc(q.opts[q.a])}</span></li>`; }).join("")}</ul></section>` : `<p>全問正解です。</p>`}
+    ${review.length ? `<section style="display:grid;gap:10px"><h2>復習する問題</h2><ul class="misslist">${review.map(r => { const q = getQ(r.id); return `<li><span class="m-id" style="color:${r.ok ? "var(--warn)" : "var(--ng)"}">${r.ok ? "△ 迷った" : "× 間違い"}・第${q.c + 1}章 Q${q.i + 1}</span><span>${esc(q.text)}</span><span class="m-a">正解：${esc(q.opts[q.a])}</span></li>`; }).join("")}</ul></section>` : `<p>全問、迷わずに正解しました。</p>`}
   `;
   const rt = document.getElementById("retry");
-  if (rt) rt.onclick = () => { store.session = { ids: store.mode === "order" ? miss : shuffled(miss), pos: 0, label: s.label + "・復習", results: [], orders: {} }; save(); quiz(); };
+  const ids = review.map(r => r.id);
+  if (rt) rt.onclick = () => { store.session = { ids: store.mode === "order" ? ids : shuffled(ids), pos: 0, label: s.label.replace(/・復習$/, "") + "・復習", results: [], orders: {} }; save(); quiz(); };
   document.getElementById("home").onclick = () => { store.session = null; save(); home(); };
   window.scrollTo(0, 0);
 }
