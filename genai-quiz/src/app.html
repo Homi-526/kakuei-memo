@@ -1,0 +1,337 @@
+<title>生成AIパスポート 一問一答</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: 1カラムのマークシート風。上に進捗、中央に問題、下端に固定の操作ボタン */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --muted: #5d6878;
+  --line: #d9dee6;
+  --accent: #1f5fbf;
+  --accent-soft: #e3ecfa;
+  --ok: #187a4a;
+  --ok-soft: #e1f3e9;
+  --ng: #c0392b;
+  --ng-soft: #fbe6e3;
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+  --font-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #1a2029; --ink: #e8ecf2; --muted: #9aa5b5; --line: #2c3440;
+    --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #1a2029; --ink: #e8ecf2; --muted: #9aa5b5; --line: #2c3440;
+  --accent: #6ea2ff; --accent-soft: #1d2b44; --ok: #4fcf8b; --ok-soft: #15301f; --ng: #ff7a6b; --ng-soft: #3a1c19;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button { font: inherit; color: inherit; }
+button:focus-visible, .seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 120px; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--font-display); font-weight: 700; text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.05rem; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.note { font-size: .8rem; color: var(--muted); margin: 0; }
+.note a { color: var(--accent); }
+
+/* ホーム */
+.hero { display: grid; gap: 6px; }
+.total { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+.total b { font-family: var(--font-mono); color: var(--ink); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.seg span { display: block; text-align: center; padding: 8px 4px; border-radius: 9px; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.seg input:checked + span { background: var(--accent); color: var(--surface); }
+.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.switch { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 14px; background: var(--line); position: relative; margin: 0; flex: none; cursor: pointer; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); transition: transform .15s; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(20px); }
+.chapters { display: grid; gap: 10px; }
+.chap {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; text-align: left; width: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; cursor: pointer;
+}
+.chap:active { background: var(--accent-soft); }
+.chap .num { font-family: var(--font-mono); font-size: .75rem; color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+.chap .name { font-family: var(--font-display); font-weight: 700; font-size: 1rem; line-height: 1.4; min-width: 0; }
+.chap .stat { grid-column: 1 / -1; display: flex; gap: 12px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chap .stat .weak { color: var(--ng); }
+.chap .go { grid-row: 1 / 3; grid-column: 2; font-family: var(--font-mono); color: var(--muted); font-size: 1.2rem; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; grid-column: 1 / -1; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .b-ok { background: var(--ok); }
+.bar .b-ng { background: var(--ng); }
+.chap.all { border-color: var(--accent); }
+.chap[disabled] { opacity: .45; cursor: default; }
+.resume { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--accent-soft); border-radius: 14px; padding: 12px 16px; font-size: .9rem; }
+.resume button { flex: none; }
+.btn { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 700; cursor: pointer; background: var(--accent); color: var(--surface); min-height: 48px; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+.btn.small { min-height: 40px; padding: 8px 14px; font-size: .9rem; }
+.reset { justify-self: start; background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: .8rem; padding: 4px 0; cursor: pointer; }
+.confirm { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: .85rem; }
+
+/* 出題 */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px 8px; display: grid; gap: 8px; margin-inline: -4px; padding-inline: 4px; }
+.top-row { display: flex; align-items: center; gap: 12px; }
+.icon-btn { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 44px; height: 40px; padding: 0 12px; cursor: pointer; font-size: .85rem; font-weight: 600; }
+.pos { flex: 1; min-width: 0; font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos b { font-family: var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.score { font-family: var(--font-mono); font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.score .s-ok { color: var(--ok); } .score .s-ng { color: var(--ng); }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.qcard { display: grid; gap: 14px; }
+.qhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.qno { font-family: var(--font-mono); font-weight: 600; color: var(--accent); font-size: .9rem; }
+.qchap { font-size: .78rem; color: var(--muted); }
+.qtext { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; line-height: 1.6; margin: 0; }
+.choices { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.choice {
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; width: 100%; text-align: left;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; min-height: 56px;
+  line-height: 1.5; transition: border-color .12s, background .12s;
+}
+.choice .mark {
+  width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 600; font-size: .9rem; color: var(--muted);
+}
+.choice span:last-child { min-width: 0; }
+@media (hover: hover) { .choice:not([disabled]):hover { border-color: var(--accent); } }
+.choice:not([disabled]):active { background: var(--accent-soft); }
+.choice[disabled] { cursor: default; }
+.choice.correct { border-color: var(--ok); background: var(--ok-soft); }
+.choice.correct .mark { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.choice.wrong { border-color: var(--ng); background: var(--ng-soft); }
+.choice.wrong .mark { background: var(--ng); border-color: var(--ng); color: var(--surface); }
+.choice.dim { opacity: .55; }
+.feedback { border-radius: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; }
+.verdict { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+.verdict.ok { color: var(--ok); } .verdict.ng { color: var(--ng); }
+.answer { font-size: .9rem; font-weight: 600; }
+.answer .mono { font-family: var(--font-mono); }
+.expl { margin: 0; font-size: .95rem; color: var(--ink); }
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.dock-in { max-width: 640px; margin: 0 auto; display: flex; gap: 10px; }
+.dock .btn { flex: 1; }
+
+/* 結果 */
+.result-score { display: flex; align-items: baseline; gap: 8px; }
+.result-score b { font-family: var(--font-mono); font-size: 3rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.result-score span { color: var(--muted); font-family: var(--font-mono); }
+.misslist { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.misslist li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; font-size: .9rem; }
+.misslist .m-id { font-family: var(--font-mono); font-size: .75rem; color: var(--ng); }
+.misslist .m-a { color: var(--ok); font-weight: 600; font-size: .85rem; }
+.actions { display: grid; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div id="app" class="wrap" aria-live="polite"></div>
+<div id="dock" class="dock" hidden><div class="dock-in" id="dockIn"></div></div>
+
+<script>
+const DATA = /*DATA*/;
+const SOURCE_URL = "https://guga.or.jp/assets/syllabus.pdf";
+const KEY = "genai-passport-quiz-v1";
+const LETTERS = ["A", "B", "C", "D"];
+
+// 保存データ：rec[id] = { ok: 正解回数, ng: 不正解回数, last: 1 or 0 }
+let store = { rec: {}, mode: "order", shuffle: false, session: null };
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) store = Object.assign(store, s); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+const qid = (c, i) => c + "-" + i;
+function getQ(id) { const [c, i] = id.split("-").map(Number); const q = DATA[c].q[i]; return { c, i, text: q[0], opts: q[1], a: q[2], e: q[3] }; }
+function isWeak(id) { const r = store.rec[id]; return !!r && r.last === 0; }
+function shuffled(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const app = document.getElementById("app"), dock = document.getElementById("dock"), dockIn = document.getElementById("dockIn");
+
+function chapterStats(c) {
+  let done = 0, ok = 0, weak = 0;
+  DATA[c].q.forEach((_, i) => { const r = store.rec[qid(c, i)]; if (r) { done++; if (r.last) ok++; else weak++; } });
+  return { done, ok, weak, total: DATA[c].q.length };
+}
+function idsFor(chs) {
+  let ids = [];
+  chs.forEach(c => DATA[c].q.forEach((_, i) => ids.push(qid(c, i))));
+  if (store.mode === "weak") ids = ids.filter(isWeak);
+  if (store.mode !== "order") ids = shuffled(ids);
+  return ids;
+}
+
+function home() {
+  dock.hidden = true;
+  const all = DATA.map((_, c) => chapterStats(c));
+  const sum = all.reduce((a, s) => ({ done: a.done + s.done, ok: a.ok + s.ok, weak: a.weak + s.weak, total: a.total + s.total }), { done: 0, ok: 0, weak: 0, total: 0 });
+  const weakMode = store.mode === "weak";
+  const row = (label, num, s, attr) => {
+    const n = weakMode ? s.weak : s.total;
+    return `<button class="chap${attr === "all" ? " all" : ""}" data-ch="${attr}" ${n ? "" : "disabled"}>
+      <span class="num">${num}</span><span class="go" aria-hidden="true">›</span>
+      <span class="name">${esc(label)}</span>
+      <span class="bar" aria-hidden="true"><i class="b-ok" style="width:${s.ok / s.total * 100}%"></i><i class="b-ng" style="width:${s.weak / s.total * 100}%"></i></span>
+      <span class="stat"><span>解いた ${s.done}/${s.total}</span><span>正解中 ${s.ok}</span><span class="weak">苦手 ${s.weak}</span>${weakMode ? `<span>→ ${n}問出題</span>` : ""}</span>
+    </button>`;
+  };
+  const sess = store.session;
+  app.innerHTML = `
+    <header class="hero">
+      <div class="eyebrow">2027年2月試験シラバス対応・練習問題</div>
+      <h1>生成AIパスポート<br>一問一答</h1>
+      <div class="total"><span>全 <b>${sum.total}</b> 問</span><span>解いた <b>${sum.done}</b></span><span>苦手 <b style="color:var(--ng)">${sum.weak}</b></span></div>
+    </header>
+    ${sess && sess.pos < sess.ids.length ? `<div class="resume"><span>前回の続き：${sess.pos}/${sess.ids.length}問目まで</span><button class="btn small" id="resume">続きから</button></div>` : ""}
+    <section style="display:grid;gap:10px" aria-label="出題方法">
+      <div class="seg" role="radiogroup" aria-label="出題順">
+        ${[["order", "順番に"], ["random", "ランダム"], ["weak", "苦手だけ"]].map(([v, l]) => `<label><input type="radio" name="mode" id="mode-${v}" value="${v}" ${store.mode === v ? "checked" : ""}><span>${l}</span></label>`).join("")}
+      </div>
+      <label class="opt-row" for="shuffle"><span>選択肢の並びを入れ替える</span><input type="checkbox" class="switch" id="shuffle" ${store.shuffle ? "checked" : ""}></label>
+      <p class="note">「苦手」は、最後に解いたときに間違えた問題です。正解すると外れます。</p>
+    </section>
+    <section class="chapters" aria-label="章を選ぶ">
+      ${row("全章まとめて", "ALL", sum, "all")}
+      ${DATA.map((ch, c) => row(ch.t.replace(/^第\d章\s*/, ""), "第" + (c + 1) + "章", all[c], String(c))).join("")}
+    </section>
+    <div id="resetArea"><button class="reset" id="reset">学習記録をすべて消す</button></div>
+    <p class="note">非公式の練習問題です（PDF「生成AIパスポート 問題集」より収録、2026年11月27日作成）。解説が公式テキストと異なる場合は公式テキストを優先してください。出題範囲の出典：一般社団法人生成AI活用普及協会（GUGA）<a href="${SOURCE_URL}" target="_blank" rel="noopener">「生成AIパスポート試験シラバス（2027年2月試験より適用）」</a></p>
+  `;
+  app.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => { store.mode = r.value; save(); home(); });
+  document.getElementById("shuffle").onchange = e => { store.shuffle = e.target.checked; save(); };
+  app.querySelectorAll(".chap").forEach(b => b.onclick = () => {
+    const chs = b.dataset.ch === "all" ? DATA.map((_, c) => c) : [Number(b.dataset.ch)];
+    const ids = idsFor(chs);
+    if (!ids.length) return;
+    const label = b.dataset.ch === "all" ? "全章" : "第" + (chs[0] + 1) + "章";
+    store.session = { ids, pos: 0, label, results: [], orders: {} };
+    save(); quiz();
+  });
+  const rs = document.getElementById("resume"); if (rs) rs.onclick = quiz;
+  document.getElementById("reset").onclick = () => {
+    document.getElementById("resetArea").innerHTML = `<div class="confirm"><span>正解・苦手の記録を消します。</span><button class="btn small" id="resetYes" style="background:var(--ng)">消す</button><button class="btn small ghost" id="resetNo">やめる</button></div>`;
+    document.getElementById("resetYes").onclick = () => { store.rec = {}; store.session = null; save(); home(); };
+    document.getElementById("resetNo").onclick = home;
+  };
+  window.scrollTo(0, 0);
+}
+
+function quiz() {
+  const s = store.session;
+  if (!s || s.pos >= s.ids.length) return result();
+  const id = s.ids[s.pos], q = getQ(id);
+  // 選択肢の並び（表示位置 → 元の番号）。セッション中は固定する
+  if (!s.orders[id]) s.orders[id] = store.shuffle ? shuffled([0, 1, 2, 3]) : [0, 1, 2, 3];
+  const order = s.orders[id];
+  const answered = s.results[s.pos];
+  const okN = s.results.filter(r => r && r.ok).length, ngN = s.results.filter(r => r && !r.ok).length;
+  app.innerHTML = `
+    <div class="top">
+      <div class="top-row">
+        <button class="icon-btn" id="back" aria-label="ホームに戻る">‹ 戻る</button>
+        <div class="pos">${esc(s.label)}　<b>${s.pos + 1}</b> / ${s.ids.length}</div>
+        <div class="score"><span class="s-ok">○${okN}</span> <span class="s-ng">×${ngN}</span></div>
+      </div>
+      <div class="progress"><i style="width:${(s.pos) / s.ids.length * 100}%"></i></div>
+    </div>
+    <article class="qcard">
+      <div class="qhead"><span class="qno">Q${q.i + 1}</span><span class="qchap">${esc(DATA[q.c].t)}</span></div>
+      <p class="qtext">${esc(q.text)}</p>
+      <ul class="choices">
+        ${order.map((o, k) => `<li><button class="choice" data-o="${o}"><span class="mark">${LETTERS[k]}</span><span>${esc(q.opts[o])}</span></button></li>`).join("")}
+      </ul>
+      <div id="fb"></div>
+    </article>
+  `;
+  document.getElementById("back").onclick = home;
+  app.querySelectorAll(".choice").forEach(b => b.onclick = () => choose(Number(b.dataset.o)));
+  if (answered) paint(answered.pick); else setDock(null);
+  window.scrollTo(0, 0);
+}
+
+function choose(pick) {
+  const s = store.session; if (s.results[s.pos]) return;
+  const id = s.ids[s.pos], q = getQ(id), ok = pick === q.a;
+  s.results[s.pos] = { id, pick, ok };
+  const r = store.rec[id] || { ok: 0, ng: 0, last: 0 };
+  if (ok) r.ok++; else r.ng++;
+  r.last = ok ? 1 : 0; store.rec[id] = r;
+  save(); paint(pick);
+  const okN = s.results.filter(x => x && x.ok).length, ngN = s.results.filter(x => x && !x.ok).length;
+  app.querySelector(".score").innerHTML = `<span class="s-ok">○${okN}</span> <span class="s-ng">×${ngN}</span>`;
+}
+
+function paint(pick) {
+  const s = store.session, id = s.ids[s.pos], q = getQ(id), order = s.orders[id], ok = pick === q.a;
+  app.querySelectorAll(".choice").forEach(b => {
+    const o = Number(b.dataset.o); b.disabled = true;
+    if (o === q.a) b.classList.add("correct"); else if (o === pick) b.classList.add("wrong"); else b.classList.add("dim");
+  });
+  const k = order.indexOf(q.a);
+  document.getElementById("fb").innerHTML = `
+    <div class="feedback">
+      <div class="verdict ${ok ? "ok" : "ng"}">${ok ? "○ 正解" : "× 不正解"}</div>
+      <div class="answer">正解：<span class="mono">${LETTERS[k]}</span>）${esc(q.opts[q.a])}</div>
+      ${q.e ? `<p class="expl">${esc(q.e)}</p>` : ""}
+    </div>`;
+  setDock(s.pos + 1 >= s.ids.length ? "結果を見る" : "次の問題へ");
+}
+
+function setDock(label) {
+  if (!label) { dock.hidden = true; return; }
+  dock.hidden = false;
+  const s = store.session;
+  dockIn.innerHTML = `${s.pos > 0 ? `<button class="btn ghost" id="prev" style="flex:0 0 auto">‹ 前へ</button>` : ""}<button class="btn" id="next">${label}</button>`;
+  document.getElementById("next").onclick = () => { s.pos++; save(); quiz(); };
+  const p = document.getElementById("prev"); if (p) p.onclick = () => { s.pos--; save(); quiz(); };
+}
+
+function result() {
+  dock.hidden = true;
+  const s = store.session;
+  if (!s) return home();
+  const res = s.results.filter(Boolean), okN = res.filter(r => r.ok).length;
+  const miss = res.filter(r => !r.ok).map(r => r.id);
+  const pct = res.length ? Math.round(okN / res.length * 100) : 0;
+  app.innerHTML = `
+    <header class="hero">
+      <div class="eyebrow">${esc(s.label)}・結果</div>
+      <div class="result-score"><b>${okN}</b><span>/ ${res.length} 問正解（${pct}%）</span></div>
+    </header>
+    <div class="actions">
+      ${miss.length ? `<button class="btn" id="retry">間違えた ${miss.length} 問をもう一度</button>` : ""}
+      <button class="btn ghost" id="home">ホームに戻る</button>
+    </div>
+    ${miss.length ? `<section style="display:grid;gap:10px"><h2>間違えた問題</h2><ul class="misslist">${miss.map(id => { const q = getQ(id); return `<li><span class="m-id">第${q.c + 1}章 Q${q.i + 1}</span><span>${esc(q.text)}</span><span class="m-a">正解：${esc(q.opts[q.a])}</span></li>`; }).join("")}</ul></section>` : `<p>全問正解です。</p>`}
+  `;
+  const rt = document.getElementById("retry");
+  if (rt) rt.onclick = () => { store.session = { ids: store.mode === "order" ? miss : shuffled(miss), pos: 0, label: s.label + "・復習", results: [], orders: {} }; save(); quiz(); };
+  document.getElementById("home").onclick = () => { store.session = null; save(); home(); };
+  window.scrollTo(0, 0);
+}
+
+home();
+/*PWA*/
+</script>

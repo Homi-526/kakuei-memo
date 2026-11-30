@@ -57,3 +57,13 @@ iPad と外付けキーボード向けの、サクラエディタ風メモ帳で
 - メニュー構成・キー割り当て・アイコン：サクラエディタ（Copyright (C) 2018-2022, Sakura Editor Organization、zlib License）。このアプリは公式版ではなく、改変を含みます。
 - 編集部品：CodeMirror 5（MIT License）
 - 等幅フォント：BIZ UDゴシック（Google Fonts、SIL Open Font License）
+
+## 生成AIパスポート 一問一答（genai-quiz/）
+
+iPhone 向けの一問一答アプリです。PDF「生成AIパスポート 問題集」（非公式の練習問題、全5章・250問）を収録しています。
+GitHub Pages で公開すると `https://<ユーザー名>.github.io/kakuei-memo/genai-quiz/` で開けます。Safari の共有 →「ホーム画面に追加」でアプリとして使え、オフラインでも動きます。
+
+- 章ごと・全章まとめての出題。順番／ランダム／苦手だけ（最後に間違えた問題）を選べます。
+- 選んだ直後に正誤と解説を表示。選択肢の並びの入れ替えもできます。
+- 学習記録は iPhone の中にだけ保存されます。途中でやめても「続きから」再開できます。
+- 問題を直すときは `genai-quiz/src/questions.json` か `src/app.html` を編集し、`python3 genai-quiz/src/build.py` で `index.html` を作り直します。
